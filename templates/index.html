@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecureCore Enterprise — Criptografia AVL</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>SecureCore Enterprise</h1>
+    <p>Sistema Interfiliais de Cifragem via Árvore AVL</p>
+  </header>
+
+  <main class="container">
+    <!-- ALERTA DE ERRO / STATUS -->
+    <div id="alerta-box" class="alerta oculto"></div>
+
+    <!-- SEÇÃO 1: CONTROLE E ENTRADA -->
+    <section class="card">
+      <h2>1. Operação Criptográfica</h2>
+      <div class="grid-controles">
+        <div>
+          <label for="select-filial">Filial (Seed):</label>
+          <select id="select-filial"></select>
+        </div>
+        <div>
+          <label for="select-prioridade">Prioridade (Fila):</label>
+          <select id="select-prioridade">
+            <option value="1">1 — Urgente</option>
+            <option value="2">2 — Alta</option>
+            <option value="3" selected>3 — Normal</option>
+            <option value="4">4 — Baixa</option>
+            <option value="5">5 — Mínima</option>
+          </select>
+        </div>
+        <div>
+          <label>Modo de Operação:</label>
+          <div class="btn-group">
+            <button type="button" id="btn-modo-cifrar" class="btn ativo" onclick="definirModo('cifrar')">Cifrar</button>
+            <button type="button" id="btn-modo-decifrar" class="btn" onclick="definirModo('decifrar')">Decifrar (Base64)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="campo-texto-header">
+        <label for="input-mensagem">Mensagem (máx. 100 caracteres para cifrar):</label>
+        <span id="contador-chars">0 / 100</span>
+      </div>
+      <textarea id="input-mensagem" rows="3" placeholder="Digite a mensagem ou cole o Base64 para decifrar..."></textarea>
+
+      <div class="barra-ferramentas">
+        <button type="button" class="btn sec" onclick="colarTexto()">Colar</button>
+        <label class="btn sec file-label">
+          Carregar (.txt/.bat)
+          <input type="file" id="input-arquivo" accept=".txt,.bat" onchange="importarArquivo(event)" hidden>
+        </label>
+        <button type="button" class="btn sec" onclick="selecionarTexto()">Selecionar</button>
+        <button type="button" class="btn sec" onclick="limparTexto()">Limpar</button>
+      </div>
+
+      <div class="barra-acao-principal">
+        <button type="button" class="btn primario" onclick="executarInstantaneo()">Execução Instantânea</button>
+        <button type="button" class="btn destaque" onclick="iniciarSimulacao()">Simular Passo a Passo</button>
+        <button type="button" class="btn aviso" onclick="enfileirarMensagem()">Enviar para Fila (Heap)</button>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: FAIXA DE CARACTERES & SIMULAÇÃO -->
+    <section class="card">
+      <div class="header-flex">
+        <h2>2. Simulação Passo a Passo & AVL</h2>
+        <span id="contador-passo" class="badge">Passo 0 de 0</span>
+      </div>
+
+      <div class="controles-simulacao">
+        <button type="button" class="btn sec" id="btn-anterior" onclick="passoAnterior()" disabled>◀ Anterior</button>
+        <button type="button" class="btn sec" id="btn-auto" onclick="alternarAutoPlay()" disabled>▶ Execução Automática (700ms)</button>
+        <button type="button" class="btn sec" id="btn-proximo" onclick="proximoPasso()" disabled>Próximo ▶</button>
+        <button type="button" class="btn sec" id="btn-reiniciar" onclick="reiniciarSimulacao()" disabled>↺ Reiniciar</button>
+      </div>
+
+      <!-- Faixa de caracteres -->
+      <div id="faixa-caracteres" class="faixa-chars"></div>
+
+      <!-- Visualização SVG + Detalhes Matemáticos -->
+      <div class="grid-avl">
+        <div class="svg-wrapper">
+          <div class="svg-toolbar">
+            <button type="button" class="btn mini" onclick="ajustarZoom(0.15)">Zoom +</button>
+            <button type="button" class="btn mini" onclick="ajustarZoom(-0.15)">Zoom −</button>
+            <button type="button" class="btn mini" onclick="centralizarSVG()">Centralizar</button>
+            <div class="legenda">
+              <span><i class="dot raiz"></i> Raiz</span>
+              <span><i class="dot atual"></i> Nó Atual</span>
+              <span><i class="dot proc"></i> Processado</span>
+            </div>
+          </div>
+          <svg id="svg-avl" width="100%" height="360"></svg>
+        </div>
+
+        <div class="detalhes-matematica">
+          <h3>Detalhamento do Passo</h3>
+          <div id="info-passo">
+            <p class="muted">Inicie uma execução ou simulação para ver os cálculos.</p>
+          </div>
+          <hr>
+          <h4>Percursos da Árvore no Passo</h4>
+          <p><strong>Pré-ordem:</strong> <code id="perc-pre">[]</code></p>
+          <p><strong>Em-ordem:</strong> <code id="perc-em">[]</code></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3: RESULTADO E EXPORTAÇÃO -->
+    <section class="card">
+      <h2>3. Resultado e Compartilhamento</h2>
+      <textarea id="output-resultado" rows="2" readonly placeholder="O resultado aparecerá aqui..."></textarea>
+      <div class="barra-ferramentas">
+        <button type="button" class="btn primario" onclick="copiarResultado()">Copiar</button>
+        <button type="button" class="btn sec" id="btn-exp-txt" onclick="exportarArquivo('txt')" disabled>Exportar .txt</button>
+        <button type="button" class="btn sec" id="btn-exp-bat" onclick="exportarArquivo('bat')" disabled>Exportar .bat</button>
+        <a id="link-whatsapp" class="btn sec disabled-link" target="_blank" rel="noopener">WhatsApp</a>
+        <a id="link-email" class="btn sec disabled-link">E-mail</a>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: PAINÉIS DAS ESTRUTURAS DE DADOS -->
+    <div class="grid-paineis">
+      <!-- HEAP -->
+      <section class="card">
+        <div class="header-flex">
+          <h2>Fila de Mensagens (Heap Mínimo)</h2>
+          <div>
+            <button type="button" class="btn mini primario" onclick="processarFila(false)">Processar Topo</button>
+            <button type="button" class="btn mini destaque" onclick="processarFila(true)">Processar Todos</button>
+          </div>
+        </div>
+        <div id="painel-heap" class="lista-scroll"></div>
+      </section>
+
+      <!-- HASH ABERTO -->
+      <section class="card">
+        <h2>Cadastro de Filiais (Hash sem Bucket)</h2>
+        <form class="form-inline" onsubmit="cadastrarFilial(event)">
+          <input type="text" id="nova-filial-cod" placeholder="Código (ex: SP01)" required maxlength="15">
+          <input type="text" id="nova-filial-nome" placeholder="Nome da Filial" required>
+          <input type="number" id="nova-filial-seed" placeholder="Seed (1-10006)" min="1" max="10006" required>
+          <button type="submit" class="btn mini primario">Salvar</button>
+        </form>
+        <p class="small-info" id="info-hash"></p>
+        <div id="painel-hash" class="tabela-hash-grid"></div>
+      </section>
+    </div>
+
+    <!-- RUBRO-NEGRA -->
+    <section class="card">
+      <div class="header-flex">
+        <h2>Histórico de Operações (Árvore Rubro-Negra)</h2>
+        <div class="form-inline">
+          <input type="number" id="filtro-de" placeholder="ID de" min="1" style="width: 90px;">
+          <input type="number" id="filtro-ate" placeholder="ID até" min="1" style="width: 90px;">
+          <button type="button" class="btn mini primario" onclick="carregarHistorico()">Filtrar Intervalo</button>
+          <button type="button" class="btn mini sec" onclick="limparFiltroHistorico()">Todos</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Data/Hora</th>
+              <th>Modo</th>
+              <th>Filial (Seed)</th>
+              <th>Entrada</th>
+              <th>Resultado</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-historico"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
+
