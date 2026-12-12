@@ -26,12 +26,12 @@ class HeapMinimo:
         while True:
             menor = idx
             esq = 2 * idx + 1
-            dir = 2 * idx + 2
+            dire = 2 * idx + 2
 
             if esq < n and self._menor(esq, menor):
                 menor = esq
-            if dir < n and self._menor(dir, menor):
-                menor = dir
+            if dire < n and self._menor(dire, menor):
+                menor = dire
 
             if menor != idx:
                 self.dados[idx], self.dados[menor] = self.dados[menor], self.dados[idx]
@@ -71,10 +71,10 @@ class HeapMinimo:
         n = len(self.dados)
         for i in range(n):
             esq = 2 * i + 1
-            dir = 2 * i + 2
+            dire = 2 * i + 2
             if esq < n and self._menor(esq, i):
                 return False
-            if dir < n and self._menor(dir, i):
+            if dire < n and self._menor(dire, i):
                 return False
         return True
 

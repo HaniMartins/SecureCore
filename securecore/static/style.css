@@ -89,3 +89,8 @@ th { color: var(--muted); }
 .muted { color: var(--muted); }
 .small-info { font-size: 0.82rem; color: var(--muted); margin: 0 0 0.5rem; }
 
+
+.btn-group { display: flex; gap: 0.5rem; }
+.file-label { cursor: pointer; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
+.detalhes-matematica h3, .detalhes-matematica h4 { margin: 0 0 0.5rem; }

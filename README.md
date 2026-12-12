@@ -8,6 +8,7 @@ Sistema web desenvolvido em Python 3 com Flask 3 para cifragem e decifragem de m
    ```bash
    pip install -r requirements.txt
    ```
+   (Python 3.11+ e Flask 3)
 
 2. Inicie o servidor Flask:
    ```bash
@@ -44,3 +45,23 @@ Sistema web desenvolvido em Python 3 com Flask 3 para cifragem e decifragem de m
 - `GET /api/historico/<id>` — Busca um registro específico pelo ID.
 - `GET /api/historico/<id>/exportar?formato=txt|bat` — Exporta o resultado em `.txt` ou `.bat` (com escape CMD).
 - `POST /api/importar` — Importa arquivo `.txt` ou `.bat` (desfazendo o escape) e devolve o texto.
+
+## Algoritmo de Cifra
+
+Para o caractere `i` (a partir de 0) de uma mensagem de `n` caracteres, insere-se a chave `(i*31 + seed) mod 10007` na AVL. Depois, com os percursos pré-ordem (`K_pre`) e pós-ordem (`K_pos`) da árvore final:
+
+`shift_i = (K_pre[i] + K_pos[i]) mod 256` e `c'_i = chr((ord(c_i) + shift_i) mod 1114112)`, seguido de UTF-8 e Base64. A decifragem faz o caminho inverso. Conferência: seed 2026 + `AVL!` → `xLTCh8KccQ==`.
+
+## Estrutura do Projeto
+
+```
+run.py
+requirements.txt
+securecore/
+  app.py            # rotas Flask
+  cifra.py          # algoritmo de cifra/decifra
+  estruturas/       # avl.py, rubro_negra.py, heap.py, hash_aberto.py
+  templates/        # index.html
+  static/           # script.js, style.css
+tests/              # testes pytest
+```

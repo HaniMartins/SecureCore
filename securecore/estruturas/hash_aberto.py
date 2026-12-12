@@ -22,42 +22,59 @@ class TabelaHashFiliais:
     def fator_carga(self) -> float:
         return self.ocupados / self.capacidade
 
+    def _localizar(self, codigo: str) -> int:
+        """Índice do slot ativo com a chave, ou -1."""
+        idx = self._hash(codigo)
+        for i in range(self.capacidade):
+            pos = (idx + i) % self.capacidade
+            slot = self.tabela[pos]
+            if slot is None:
+                return -1
+            if slot is not TOMBSTONE and slot[0] == codigo:
+                return pos
+        return -1
+
+    def _colocar(self, codigo: str, dados: tuple):
+        """Insere uma chave que ainda não existe (sondagem linear)."""
+        idx = self._hash(codigo)
+        primeiro_tombstone = -1
+        for i in range(self.capacidade):
+            pos = (idx + i) % self.capacidade
+            slot = self.tabela[pos]
+            if slot is None:
+                if primeiro_tombstone != -1:
+                    self.tabela[primeiro_tombstone] = (codigo, dados)
+                else:
+                    self.tabela[pos] = (codigo, dados)
+                    self.ocupados += 1
+                self.tamanho += 1
+                return
+            if slot is TOMBSTONE and primeiro_tombstone == -1:
+                primeiro_tombstone = pos
+        # tabela sem posições vazias: reaproveita um tombstone
+        if primeiro_tombstone != -1:
+            self.tabela[primeiro_tombstone] = (codigo, dados)
+            self.tamanho += 1
+
     def _redimensionar(self):
         antiga = self.tabela
         self.capacidade = self.capacidade * 2 + 1
         self.tabela = [None] * self.capacidade
         self.tamanho = 0
         self.ocupados = 0
-
         for item in antiga:
             if item is not None and item is not TOMBSTONE:
-                self.inserir(item[0], item[1])
+                self._colocar(item[0], item[1])
 
     def inserir(self, codigo: str, dados: tuple):
-        # dados = (nome, seed)
+        # dados = (nome, seed); atualiza se a chave já existir
+        pos = self._localizar(codigo)
+        if pos != -1:
+            self.tabela[pos] = (codigo, dados)
+            return
         if (self.ocupados + 1) / self.capacidade > 0.7:
             self._redimensionar()
-
-        idx = self._hash(codigo)
-        primeiro_tombstone = -1
-
-        for i in range(self.capacidade):
-            pos = (idx + i) % self.capacidade
-            slot = self.tabela[pos]
-
-            if slot is None:
-                alvo = primeiro_tombstone if primeiro_tombstone != -1 else pos
-                self.tabela[alvo] = (codigo, dados)
-                self.tamanho += 1
-                if primeiro_tombstone == -1:
-                    self.ocupados += 1
-                return
-            elif slot is TOMBSTONE:
-                if primeiro_tombstone == -1:
-                    primeiro_tombstone = pos
-            elif slot[0] == codigo:
-                self.tabela[pos] = (codigo, dados)
-                return
+        self._colocar(codigo, dados)
 
     def buscar(self, codigo: str):
         idx = self._hash(codigo)
